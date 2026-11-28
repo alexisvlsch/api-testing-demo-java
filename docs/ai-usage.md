@@ -57,3 +57,27 @@ instead, so UI tests don't share cookies/cart state.
 - `test --rerun` and `-Ptag=api --rerun` → 4 passed.
 - `-Ptag=ui --rerun` → BUILD SUCCESSFUL, 0 tests (filter excludes API tests; no failOnNoDiscoveredTests needed).
 - Thread name (temporary println): parallel on → `ForkJoinPool-1-worker-1`; `-Pparallel=false` → `Test worker`.
+
+## 4. Allure reporting and structured logging
+
+**Prompt (excerpt):** "Integrate Allure reporting and structured logging [...] Give the dependency versions
+you use and tell me to check they exist on Maven Central and are compatible with Gradle 9.9.0 and JUnit 6."
+
+**AI output:** Allure Gradle plugin 4.3.0 (Allure 2 generator, Jupiter adapter added by the plugin),
+allure-rest-assured filter in RequestSpecFactory, SLF4J + Logback, ApiLoggingFilter (one line per API call),
+TestLoggingExtension (test start/end), logback-test.xml.
+
+**Inspection:** the AI returned a full build.gradle → applied only the new lines and checked the Git diff.
+Kept the existing `.log(LogDetail...)` calls of RequestSpecFactory (starter behaviour).
+Navigation logging postponed to BasePage (no pages yet).
+The AI warned that Gradle 9 compatibility was not documented → verified by running the build.
+
+**Verification:**
+- `clean test -Ptag=api` → 4 passed, build/allure-results generated.
+- `allureServe` → 4 tests, 100%; each test shows Request/Response attachments and AssertJ assertions as steps.
+- `-i` output → "START ProductApiTest > get_all_products_ok()" then "API call: GET http://localhost:8080/api/api/products" (thread ForkJoinPool-1-worker-1).
+- Dependencies: all allure modules 2.35.5, rest-assured still 5.5.0, logback-classic 1.6.3.
+- `--warning-mode all` → one deprecation (Configuration.setVisible, removal in Gradle 11) coming from the Allure plugin, not from our build script. Not blocking.
+
+![Allure report: request/response attachments and assertion steps](images/allure-report.png)
+

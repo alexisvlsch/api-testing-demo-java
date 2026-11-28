@@ -7,10 +7,13 @@ import com.testautomation.services.ProductService;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
+import com.testautomation.utils.TestLoggingExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("api")
+@ExtendWith(TestLoggingExtension.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 public class ProductApiTest {
 

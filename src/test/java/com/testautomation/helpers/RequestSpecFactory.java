@@ -1,6 +1,7 @@
 package com.testautomation.helpers;
 
 import com.testautomation.config.Config;
+import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.RestAssuredConfig;
 import io.restassured.filter.log.LogDetail;
@@ -25,6 +26,8 @@ public final class RequestSpecFactory {
                 .setConfig(cfg)
                 .addHeader("Accept", "application/json")
                 .addHeader("Content-Type", "application/json")
+                .addFilter(new AllureRestAssured())   // request/response attached to the Allure report
+                .addFilter(new ApiLoggingFilter())    // one SLF4J line per API call
                 .log(LogDetail.METHOD)
                 .log(LogDetail.URI)
                 .log(LogDetail.BODY)
