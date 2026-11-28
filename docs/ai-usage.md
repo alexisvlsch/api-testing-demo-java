@@ -25,3 +25,19 @@ Every status code other than 200 was marked TO CHECK (the spec only documents 20
 - Rejected: the curl commands suggested for PowerShell break on JSON quoting → used Swagger UI instead.
 
 **Result:** docs/test-plan.md (verified behaviour table).
+
+## 2. Separate API / UI configuration
+
+**Prompt (excerpt):** "Extend the existing configuration so API and UI settings are separate [...]
+Keep the existing behaviour and keys working: ProductApiTest must still pass unchanged."
+
+**AI output:** new ui.properties (saucedemo URL, browser, headless, explicit wait), API credentials
+in env/<env>.properties, typed getters with validation, -Dbrowser / -Dheadless overrides.
+
+**Inspection:** compared old and new Config.java (Git diff) to check that no existing method was removed.
+The AI pointed out that build.gradle only forwards listed -D properties → added browser and headless.
+
+**Accepted fix from the review:** qa.properties had no test.productId (pre-existing bug) → added laptop1.
+
+**Verification:** `gradlew clean test` (dev) → 4/4 passed; `gradlew test -Denv=qa` → 4/4 passed;
+`-Dbrowser=firefox -Dheadless=true` → printed ">>> firefox true" (temporary println, removed afterwards).
