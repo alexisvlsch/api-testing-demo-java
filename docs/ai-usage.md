@@ -231,3 +231,21 @@ typed text never logged), HeaderComponent (menu, logout, reset, cart link, cart 
 
 **Verification:** `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui` → 2 passed, quick check took about as long as
 the smoke test (no hidden wait). Quick check deleted afterwards.
+
+## 12. Iteration from code review: composition instead of inheritance
+
+**Review finding (mine):** in step 11 the AI made HeaderComponent extend BasePage to reuse the wait helpers,
+although I asked for composition. A header is not a page, so the inheritance was semantically wrong.
+
+**Refinement prompt (excerpt):** "Change it with the smallest possible diff: move the wait helpers into a new
+class UiActions [...] BasePage HAS a UiActions [...] HeaderComponent does NOT extend anything [...] keeps exactly
+the same public methods and locators."
+
+**AI answer:** new ui.support.UiActions (same helpers + waitUntil(ExpectedCondition) for the menu's aria-hidden wait),
+BasePage now only holds the driver and a UiActions, HeaderComponent extends nothing and creates its own UiActions.
+The AI flagged its own unnecessary private textOf() wrapper → removed it.
+
+**Verification:**
+- Git diff: HeaderComponent locators and public methods unchanged; isVisible() still has no wait.
+- `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui --rerun` → 2 passed, same duration as before.
+- No `extends BasePage` left in ui.components.
