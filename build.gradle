@@ -38,6 +38,9 @@ dependencies {
     // Logging: code uses the SLF4J API, Logback writes the output.
     testImplementation 'org.slf4j:slf4j-api:2.0.17'
     testRuntimeOnly 'ch.qos.logback:logback-classic:1.6.3'
+
+    // Selenium 4 + Selenium Manager (built in since 4.6): resolves chromedriver/geckodriver/msedgedriver itself.
+    testImplementation 'org.seleniumhq.selenium:selenium-java:4.54.0'
 }
 
 allure {

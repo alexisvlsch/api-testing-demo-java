@@ -188,3 +188,26 @@ stock impact of orders checked manually: laptop1 availableQuantity <before> → 
 
 **My own addition:** after observing in Swagger that a paid order decrements laptop1 stock (7 → 6),
 added step 11 asserting availableQuantity decreased by 1 (relative check, like currentSpent).
+
+## 10. Selenium browser lifecycle + screenshot on failure
+
+**Prompt (excerpt):** "Set up the Selenium browser lifecycle. No page objects or tests yet. [...] One driver per
+test method, never shared [...] A JUnit extension that takes a screenshot when a test fails and attaches it to
+Allure, BEFORE the driver quits. Explain how you guarantee that ordering."
+
+**AI output:** selenium-java 4.54.0 (Selenium Manager, no WebDriverManager), DriverFactory (chrome/firefox/edge,
+headless with 1920x1080), BaseUiTest (@Tag("ui"), new driver in @BeforeEach, quit in @AfterEach),
+ScreenshotOnFailureExtension (AfterTestExecutionCallback → runs before @AfterEach), SmokeUiTest.
+
+**Inspection:** checked the JUnit callback order claim (AfterTestExecutionCallback runs before @AfterEach;
+TestWatcher would be too late). Kept the AI's warning about Chrome's password-leak popup for the first login test.
+Checked the proposed Selenium version on Maven Central: selenium-java 4.54.0 exists (published 2026-11-23).
+
+![Maven Central: selenium-java versions](images/selenium-maven-central.png)
+
+**Verification:**
+- `-Ptag=ui` → SmokeUiTest passed (headed Chrome); `-Dheadless=true` → passed with no window; `-Dbrowser=edge` → passed.
+- `-Ptag=api` → 16 passed, no browser opened (tag inherited from BaseUiTest).
+- Forced failure ("Swag Labs X") → Allure shows a "Screenshot on failure" attachment of the login page; reverted.
+
+![Allure: screenshot attached on UI failure](images/allure-ui-screenshot.png)
