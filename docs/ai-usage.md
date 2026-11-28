@@ -41,3 +41,19 @@ The AI pointed out that build.gradle only forwards listed -D properties → adde
 
 **Verification:** `gradlew clean test` (dev) → 4/4 passed; `gradlew test -Denv=qa` → 4/4 passed;
 `-Dbrowser=firefox -Dheadless=true` → printed ">>> firefox true" (temporary println, removed afterwards).
+
+## 3. JUnit tags and parallel execution
+
+**Prompt (excerpt):** "Add selective execution by JUnit tag (-Ptag=api / -Ptag=ui) and basic parallel execution [...]
+Explain the mode you choose and why it is safe for Rest Assured and Selenium."
+
+**AI output:** includeTags driven by -Ptag, junit-platform.properties (classes concurrent, methods same_thread,
+fixed parallelism 4), -Pparallel=false override, @Tag("api") on ProductApiTest.
+
+**Adjusted:** the AI suggested one WebDriver per class (@BeforeAll). Kept one driver per test (@BeforeEach)
+instead, so UI tests don't share cookies/cart state.
+
+**Verification:**
+- `test --rerun` and `-Ptag=api --rerun` → 4 passed.
+- `-Ptag=ui --rerun` → BUILD SUCCESSFUL, 0 tests (filter excludes API tests; no failOnNoDiscoveredTests needed).
+- Thread name (temporary println): parallel on → `ForkJoinPool-1-worker-1`; `-Pparallel=false` → `Test worker`.

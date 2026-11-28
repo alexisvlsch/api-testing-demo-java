@@ -30,7 +30,20 @@ dependencies {
 }
 
 tasks.named('test', Test) {
-    useJUnitPlatform()
+    // -Ptag=api or -Ptag=ui runs only that JUnit tag. No -Ptag: run everything.
+    def tag = providers.gradleProperty('tag').orNull
+    useJUnitPlatform {
+        if (tag) {
+            includeTags tag
+            }
+        }
+
+    // -Pparallel=false turns JUnit parallel execution off for one run.
+    // Without -Pparallel, the value in junit-platform.properties is used.
+    def parallel = providers.gradleProperty('parallel').orNull
+    if (parallel != null) {
+        systemProperty 'junit.jupiter.execution.parallel.enabled', parallel
+    }
 
     // Gradle system properties are not automatically passed to its test JVM.
     // Forward the supported configuration overrides documented in README.md.
