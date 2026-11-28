@@ -81,3 +81,20 @@ The AI warned that Gradle 9 compatibility was not documented → verified by run
 
 ![Allure report: request/response attachments and assertion steps](images/allure-report.png)
 
+## 5. API layer: specs, POJOs, services
+
+**Prompt (excerpt):** "Prepare the API layer for the new tests. No test classes yet. [...] Use the real field names
+from docs/test-plan.md: the update response uses newQuantity [...] Prices are doubles."
+
+**AI output:** okJson()/notFoundJson() response specs, generic ApiResponse<T> + Gson-based ApiResponseParser,
+auth and cart POJOs, BaseApiService + AuthService + CartService (one method per endpoint, path templates).
+
+**Inspection:**
+- Checked every POJO field against the JSON observed in Swagger (docs/test-plan.md).
+- Corrected: Cart was missing userId, tax, discountCode, discountAmount (present in the real GET /cart response) → added.
+- Assumptions already verified by my earlier Swagger calls: request field names, timestamp is a string,
+  DELETE returns data {message, itemId} → reused ErrorData instead of a new POJO.
+
+**Verification:** `compileTestJava` → BUILD SUCCESSFUL; dependencies → gson 2.11.0, no jackson-databind
+(so Gson is the only JSON mapper); `test --rerun` → 4 existing tests still pass.
+
