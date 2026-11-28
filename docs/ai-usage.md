@@ -116,6 +116,25 @@ userId, tax, discountCode and discountAmount (replacing it would have removed 3 
     `expected: "jane_doe" but was: "jane_smith"` (AuthAndCartApiTest.java:81); reverted.
     Added `exceptionFormat 'full'` to testLogging so failures show in the console (useful for Jenkins logs).
 
+## 7. Cart item CRUD + test data factory
+
+**Prompt (excerpt):** "Write a full happy-path CRUD test for the cart item resource [...] checking the response
+after every step [...] Create a small TestDataFactory [...] refactor AuthAndCartApiTest to use it. Keep the refactor minimal."
+
+**AI output:** CartItemCrudApiTest (one test, 7 Allure steps: create → read → update → read → delete → read → delete again 404),
+TestDataFactory (login/add/update request builders), RemovedCartItem POJO, AuthAndCartApiTest using the factory.
+Cleanup via @AfterEach with the itemId stored right after creation (cleared once the test deletes it itself).
+
+**Inspection:** checked the refactor diff (only request construction changed, no test logic touched).
+The AI's assumptions (DELETE returns data {message, itemId}, an empty cart returns items: []) were already
+confirmed by my earlier Swagger calls.
+
+**Verification:**
+- `compileTestJava` → BUILD SUCCESSFUL.
+- First `test -Ptag=api --rerun` → 13 passed, CRUD test broken at step 6 (NoSuchMethodError) → see entry 8.
+- After the fix: 14 passed twice in a row; GET /cart/user1 afterwards → items: [] (cleanup works).
+- Allure: the CRUD test shows the 7 named steps with request/response attachments.
+
 ## 8. Iteration: fixing a real failure from test output (AI4)
 
 **Failure observed:** after adding CartItemCrudApiTest, `test -Ptag=api --rerun` → 14 tests, 1 failed:
