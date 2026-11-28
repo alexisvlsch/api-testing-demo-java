@@ -66,6 +66,8 @@ public class Config {
     public static String getUiBaseUrl() {
         return mustGet(UI, "ui.baseUrl");
     }
+    public static String getUiUsername() { return mustGet(UI, "ui.username"); }
+    public static String getUiPassword() { return mustGet(UI, "ui.password"); }
 
     /** chrome | firefox | edge. Override: -Dbrowser=firefox */
     public static String getBrowser() {

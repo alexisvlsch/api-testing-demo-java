@@ -6,9 +6,12 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedCondition;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 /**
  * Wait-based helpers shared by pages and components (no Thread.sleep).
@@ -40,6 +43,20 @@ public class UiActions {
 
     public String textOf(By locator) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator)).getText();
+    }
+
+    /**
+     * Texts of all matching elements, in display (DOM) order.
+     * No wait: call it once the page is loaded (page constructors wait). The list may be empty, e.g. an empty cart.
+     */
+    public List<String> textsOf(By locator) {
+        return driver.findElements(locator).stream().map(WebElement::getText).toList();
+    }
+
+    public void selectByValue(By locator, String value) {
+        log.info("Selecting '{}' in {}", value, locator);
+        WebElement element = wait.until(ExpectedConditions.elementToBeClickable(locator));
+        new Select(element).selectByValue(value);
     }
 
     /**

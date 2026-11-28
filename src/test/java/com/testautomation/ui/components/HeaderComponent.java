@@ -1,5 +1,6 @@
 package com.testautomation.ui.components;
 
+import com.testautomation.ui.pages.CartPage;
 import com.testautomation.ui.support.UiActions;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -18,9 +19,11 @@ public class HeaderComponent {
     private static final By CART_LINK   = By.cssSelector("[data-test='shopping-cart-link']");
     private static final By CART_BADGE  = By.cssSelector("[data-test='shopping-cart-badge']");
 
+    private final WebDriver driver;
     private final UiActions actions;
 
     public HeaderComponent(WebDriver driver) {
+        this.driver = driver;
         this.actions = new UiActions(driver);
     }
 
@@ -41,9 +44,10 @@ public class HeaderComponent {
         actions.click(RESET_LINK);
     }
 
-    public void goToCart() {
+    public CartPage goToCart() {
         actions.click(CART_LINK);
         actions.waitForUrlContains("cart.html");
+        return new CartPage(driver);
     }
 
     /** Number shown in the cart badge, 0 when there is no badge. */

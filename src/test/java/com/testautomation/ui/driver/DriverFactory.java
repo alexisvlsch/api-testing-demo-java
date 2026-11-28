@@ -12,6 +12,8 @@ import org.openqa.selenium.remote.RemoteWebDriver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
+
 /**
  * Creates a NEW WebDriver on every call, based on Config (browser, headless).
  * Drivers are resolved by Selenium Manager.
@@ -48,6 +50,12 @@ public final class DriverFactory {
 
     private static ChromeOptions chromeOptions(boolean headless) {
         ChromeOptions options = new ChromeOptions();
+        // No password manager and no leak detection: otherwise the saucedemo password triggers
+        // a "Change your password" popup after login that blocks clicks.
+        options.setExperimentalOption("prefs", Map.of(
+                "credentials_enable_service", false,
+                "profile.password_manager_enabled", false,
+                "profile.password_manager_leak_detection", false));
         if (headless) {
             options.addArguments("--headless=new", "--window-size=" + WIDTH + "," + HEIGHT);
         }

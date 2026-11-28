@@ -249,3 +249,28 @@ The AI flagged its own unnecessary private textOf() wrapper → removed it.
 - Git diff: HeaderComponent locators and public methods unchanged; isVisible() still has no wait.
 - `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui --rerun` → 2 passed, same duration as before.
 - No `extends BasePage` left in ui.components.
+
+## 13. Page objects (login, inventory, details, cart) + refinement with missing DOM
+
+**Prompt (excerpt):** "Create the page objects [...] using the attached real HTML [...] For per-product buttons,
+build the locator from the real data-test pattern you see in the HTML [...] List any element you could not find."
+Input: docs/dom/login.html, inventory.html, item.html, cart.html.
+
+**AI output:** LoginPage, InventoryPage, ProductDetailsPage, CartPage (each constructor waits for an element unique
+to that page), Products helper (name → slug, "$29.99" → 29.99), UiActions.textsOf/selectByValue,
+HeaderComponent.goToCart() → CartPage, Chrome prefs disabling the password-leak popup, a smoke test.
+Per-product locators use the name-based pattern `add-to-cart-<slug>` / `remove-<slug>`, never list positions.
+
+**What the AI could not see:** elements that only exist after an action (login error, Remove buttons). It flagged
+them instead of guessing; the details-page removeFromCart() threw an explicit exception.
+
+**My review findings + refinement:**
+- Copied the 3 missing elements from DevTools after performing the actions (login as locked_out_user, Add to cart).
+- The AI's guessed inventory locator `remove-sauce-labs-backpack` was confirmed by the real DOM → unchanged.
+- Hardcoded "standard_user"/"secret_sauce" in the smoke test → moved to ui.properties (ui.username/ui.password) + Config getters.
+- Refinement prompt asked for the smallest diff → only changed lines returned.
+
+**Verification:**
+- `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui --rerun` → 2 passed, headed and headless.
+- Headed Chrome: no password popup after login.
+- `findstr` for credentials in src/test/java → no match.
