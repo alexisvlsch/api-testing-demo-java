@@ -5,12 +5,9 @@ import com.testautomation.helpers.ApiResponseParser;
 import com.testautomation.pojos.ApiResponse;
 import com.testautomation.pojos.ErrorData;
 import com.testautomation.pojos.auth.LoginData;
-import com.testautomation.pojos.auth.LoginRequest;
 import com.testautomation.pojos.auth.UserDetails;
-import com.testautomation.pojos.cart.AddCartItemRequest;
 import com.testautomation.pojos.cart.AddedCartItem;
 import com.testautomation.pojos.cart.Cart;
-import com.testautomation.pojos.cart.UpdateCartItemRequest;
 import com.testautomation.pojos.cart.UpdatedCartItem;
 import com.testautomation.services.AuthService;
 import com.testautomation.services.CartService;
@@ -28,6 +25,10 @@ import java.util.UUID;
 
 import static com.testautomation.helpers.RequestSpecFactory.notFoundJson;
 import static com.testautomation.helpers.RequestSpecFactory.okJson;
+import static com.testautomation.helpers.TestDataFactory.addItemRequest;
+import static com.testautomation.helpers.TestDataFactory.updateItemRequest;
+import static com.testautomation.helpers.TestDataFactory.validLoginRequest;
+import static com.testautomation.helpers.TestDataFactory.wrongPasswordLoginRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -62,7 +63,7 @@ class AuthAndCartApiTest {
     @Test
     @DisplayName("Login with valid credentials returns LOGIN_SUCCESS and the user's identity")
     void login_with_valid_credentials_succeeds() {
-        Response res = authService.login(credentials(Config.getApiPassword()));
+        Response res = authService.login(validLoginRequest());
 
         res.then().spec(okJson());
         ApiResponse<LoginData> body = ApiResponseParser.parse(res, LoginData.class);
@@ -108,8 +109,7 @@ class AuthAndCartApiTest {
     void update_item_quantity_recalculates_total_price() {
         AddedCartItem item = addToCart(LAPTOP_ID, 1);
 
-        Response res = cartService.updateItem(CART_USER_ID, item.getItemId(),
-                new UpdateCartItemRequest().setQuantity(3));
+        Response res = cartService.updateItem(CART_USER_ID, item.getItemId(), updateItemRequest(3));
 
         res.then().spec(okJson());
         UpdatedCartItem updated = ApiResponseParser.parse(res, UpdatedCartItem.class).getData();
@@ -122,7 +122,7 @@ class AuthAndCartApiTest {
     @Test
     @DisplayName("Login with a wrong password is rejected with 401 LOGIN_FAILED and no data")
     void login_with_wrong_password_is_rejected() {
-        Response res = authService.login(credentials(Config.getApiPassword() + "-wrong"));
+        Response res = authService.login(wrongPasswordLoginRequest());
 
         res.then().statusCode(401);
         ApiResponse<ErrorData> body = ApiResponseParser.parse(res, ErrorData.class);
@@ -143,8 +143,7 @@ class AuthAndCartApiTest {
     @Test
     @DisplayName("Add an unknown product to the cart returns 404 PRODUCT_NOT_FOUND with that productId")
     void add_unknown_product_returns_not_found() {
-        Response res = cartService.addItem(CART_USER_ID,
-                new AddCartItemRequest().setProductId("doesNotExist").setQuantity(1));
+        Response res = cartService.addItem(CART_USER_ID, addItemRequest("doesNotExist", 1));
 
         res.then().spec(notFoundJson());
         ApiResponse<ErrorData> body = ApiResponseParser.parse(res, ErrorData.class);
@@ -157,8 +156,7 @@ class AuthAndCartApiTest {
     void update_unknown_item_returns_not_found() {
         String unknownItemId = UUID.randomUUID().toString();
 
-        Response res = cartService.updateItem(CART_USER_ID, unknownItemId,
-                new UpdateCartItemRequest().setQuantity(1));
+        Response res = cartService.updateItem(CART_USER_ID, unknownItemId, updateItemRequest(1));
 
         res.then().spec(notFoundJson());
         assertThat(ApiResponseParser.parse(res, ErrorData.class).getCode()).isEqualTo("CART_ITEM_NOT_FOUND");
@@ -166,14 +164,9 @@ class AuthAndCartApiTest {
 
     // ---------- helpers ----------
 
-    private LoginRequest credentials(String password) {
-        return new LoginRequest().setUsername(Config.getApiUsername()).setPassword(password);
-    }
-
     /** Adds a product to user2's cart and registers the item for cleanup in @AfterEach. */
     private AddedCartItem addToCart(String productId, int quantity) {
-        Response res = cartService.addItem(CART_USER_ID,
-                new AddCartItemRequest().setProductId(productId).setQuantity(quantity));
+        Response res = cartService.addItem(CART_USER_ID, addItemRequest(productId, quantity));
 
         res.then().spec(okJson());
         AddedCartItem item = ApiResponseParser.parse(res, AddedCartItem.class).getData();
