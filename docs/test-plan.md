@@ -52,3 +52,5 @@ Product: `laptop1` = "Gaming Laptop", unitPrice 1299.99
 - User's currentSpent += total, remainingLimit -= total (user3: 0 → 1403.9892).
 - This state persists until the JAR restarts: E2E assertions must be relative (before/after),
   and user3 hits PURCHASE_LIMIT_EXCEEDED after ~7 local runs → restart the JAR.
+- Paying an order decrements stockQuantity/availableQuantity by the ordered quantity (laptop1 7 → 6); an unpaid order doesn't.
+- Local runs: restart the JAR before ~5 runs (user3 purchase limit) or ~6 runs (laptop1 stock).

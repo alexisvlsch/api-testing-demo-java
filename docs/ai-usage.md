@@ -163,3 +163,28 @@ assertj-core 3.26.3 → 3.27.7. Rejected alternative: rewriting step 6 without `
 - Allure → CRUD test green, all 7 steps passed.
 
 ![Allure: CRUD test passing after the fix](images/allure-assertj-fixed.png)
+
+## 9. End-to-end API flow: checkout and pay
+
+**Prompt (excerpt):** "Write one end-to-end API business flow test: 'checkout and pay' [...] chaining IDs/values
+from previous steps [...] Assert RELATIVE values only: this state persists between runs."
+
+**AI output:** OrderService, PaymentService, CartService.calculate(), order/payment POJOs, request builders in
+TestDataFactory, CheckoutE2EApiTest (10 Allure steps + a PAYMENT_AMOUNT_MISMATCH negative test).
+
+**Accepted deviations:** services take request objects (consistent with addItem) instead of raw values;
+cart cleanup whenever the test didn't see the cart emptied (safer, since whether order creation empties
+the cart was still unknown).
+
+**Inspection:** the flow and all fields come from my Swagger checks (docs/test-plan.md, "Order & payment flow").
+Not covered by the AI: user3 had already spent 1403.99 during my manual Swagger test → restarted the JAR first;
+stock impact of orders checked manually: laptop1 availableQuantity <before> → <after> per run.
+
+**Verification:**
+- `--tests "*CheckoutE2EApiTest" --rerun` twice → 2 passed each time.
+- stock impact checked manually: laptop1 availableQuantity 7 → 6 per run (only the paid order decrements stock; reservedQuantity stays 0).
+- Full API suite `-Ptag=api --rerun` → 16 passed.
+- Allure: 10 named steps with request/response attachments.
+
+**My own addition:** after observing in Swagger that a paid order decrements laptop1 stock (7 → 6),
+added step 11 asserting availableQuantity decreased by 1 (relative check, like currentSpent).

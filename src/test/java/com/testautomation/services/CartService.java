@@ -32,4 +32,11 @@ public class CartService extends BaseApiService {
                 .when().delete("/cart/{userId}/items/{itemId}", userId, itemId)
                 .then().extract().response();
     }
+
+    /** Fills subtotal, tax and total of the cart (they stay 0 until this is called). */
+    public Response calculate(String userId) {
+        return request()
+                .when().post("/cart/{userId}/calculate", userId)
+                .then().extract().response();
+    }
 }
