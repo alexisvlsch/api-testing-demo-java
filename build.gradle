@@ -76,5 +76,6 @@ tasks.named('test', Test) {
 
     testLogging {
         events 'PASSED', 'FAILED', 'SKIPPED'
+        exceptionFormat 'full'
     }
 }

@@ -98,3 +98,21 @@ auth and cart POJOs, BaseApiService + AuthService + CartService (one method per 
 **Verification:** `compileTestJava` → BUILD SUCCESSFUL; dependencies → gson 2.11.0, no jackson-databind
 (so Gson is the only JSON mapper); `test --rerun` → 4 existing tests still pass.
 
+## 6. Auth and cart API tests (positive + negative)
+
+**Prompt (excerpt):** "Write API tests in a new class AuthAndCartApiTest [...] This class uses user2 only [...]
+Negative tests (statuses observed in Swagger, see docs/test-plan.md): wrong password → 401 LOGIN_FAILED [...]"
+
+**AI output:** 9 tests (5 positive, 4 negative) using the services, POJOs and okJson()/notFoundJson() specs;
+items created are registered before any assertion and removed in @AfterEach.
+
+**Rejected:** the AI also sent a new Cart.java with only userId added → kept my version, which already had
+userId, tax, discountCode and discountAmount (replacing it would have removed 3 verified fields).
+
+**Verification:**
+- `test -Ptag=api --rerun` twice in a row → 13 passed both times (cleanup works).
+- GET /cart/user2 in Swagger after the run → items: [] (no leftovers).
+- - Mutation check: changed "jane_smith" to "jane_doe" → test failed with
+    `expected: "jane_doe" but was: "jane_smith"` (AuthAndCartApiTest.java:81); reverted.
+    Added `exceptionFormat 'full'` to testLogging so failures show in the console (useful for Jenkins logs).
+
