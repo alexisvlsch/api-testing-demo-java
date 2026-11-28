@@ -211,3 +211,23 @@ Checked the proposed Selenium version on Maven Central: selenium-java 4.54.0 exi
 - Forced failure ("Swag Labs X") → Allure shows a "Screenshot on failure" attachment of the login page; reverted.
 
 ![Allure: screenshot attached on UI failure](images/allure-ui-screenshot.png)
+
+## 11. BasePage + HeaderComponent (from the real DOM)
+
+**Prompt (excerpt):** "Create a small BasePage and one shared component [...] Locators only from the attached HTML:
+id or data-test first [...] List any element you could not find in the HTML instead of guessing it."
+Input: header HTML copied from DevTools with the menu open and one item in the cart (docs/dom/header.html).
+
+**AI output:** BasePage (WebDriverWait from Config, click/type/textOf/isVisible/waitForUrlContains, SLF4J logs,
+typed text never logged), HeaderComponent (menu, logout, reset, cart link, cart count), a temporary quick check.
+
+**Inspection:**
+- Every locator matches the real DOM: #react-burger-menu-btn, #logout_sidebar_link, #reset_sidebar_link,
+  [data-test='shopping-cart-link'], [data-test='shopping-cart-badge'].
+- Menu slide animation (0.5s) handled: waits for aria-hidden="false" then elementToBeClickable.
+- isVisible() checks once without waiting → cartCount() returns 0 immediately when the badge is absent (no 10s timeout).
+- Accepted deviation: HeaderComponent extends BasePage to reuse the wait helpers; pages will compose it.
+- The AI's open question about the cart URL was already answered: /cart.html seen in the browser.
+
+**Verification:** `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui` → 2 passed, quick check took about as long as
+the smoke test (no hidden wait). Quick check deleted afterwards.
