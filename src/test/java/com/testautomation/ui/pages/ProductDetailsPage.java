@@ -13,10 +13,12 @@ public class ProductDetailsPage extends BasePage {
     private static final By PRICE       = By.cssSelector("[data-test='inventory-item-price']");
     private static final By ADD_TO_CART = By.id("add-to-cart");
     private static final By REMOVE      = By.id("remove");
+    // Unique to the details page (back-to-products is also on the checkout complete page).
+    private static final By DETAILS_CONTAINER = By.id("inventory_item_container");
 
     public ProductDetailsPage(WebDriver driver) {
         super(driver);
-        actions.waitUntil(ExpectedConditions.visibilityOfElementLocated(BACK_BUTTON));
+        actions.waitUntil(ExpectedConditions.visibilityOfElementLocated(DETAILS_CONTAINER));
         log.info("Product details page loaded");
     }
 

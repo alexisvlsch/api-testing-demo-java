@@ -9,13 +9,15 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import java.util.List;
 
 public class CartPage extends BasePage {
-    private static final By CART_LIST         = By.cssSelector("[data-test='cart-list']");
+    // Unique to the cart page (cart-list also exists on the checkout overview page).
+    private static final By CART_CONTAINER    = By.cssSelector("[data-test='cart-contents-container']");
     private static final By ITEM_NAMES        = By.cssSelector("[data-test='inventory-item-name']");
     private static final By CONTINUE_SHOPPING = By.id("continue-shopping");
+    private static final By CHECKOUT          = By.id("checkout");
 
     public CartPage(WebDriver driver) {
         super(driver);
-        actions.waitUntil(ExpectedConditions.visibilityOfElementLocated(CART_LIST));
+        actions.waitUntil(ExpectedConditions.visibilityOfElementLocated(CART_CONTAINER));
         log.info("Cart page loaded");
     }
 
@@ -38,6 +40,11 @@ public class CartPage extends BasePage {
     public InventoryPage continueShopping() {
         actions.click(CONTINUE_SHOPPING);
         return new InventoryPage(driver);
+    }
+
+    public CheckoutInformationPage checkout() {
+        actions.click(CHECKOUT);
+        return new CheckoutInformationPage(driver);
     }
 
     public HeaderComponent header() {

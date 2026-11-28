@@ -10,6 +10,11 @@ public final class UiTestData {
     public static final String BACKPACK   = "Sauce Labs Backpack";
     public static final String BIKE_LIGHT = "Sauce Labs Bike Light";
 
+    // Checkout information (any non-empty values are accepted by saucedemo).
+    public static final String FIRST_NAME  = "Ada";
+    public static final String LAST_NAME   = "Lovelace";
+    public static final String POSTAL_CODE = "1088";
+
     private UiTestData() {
     }
 }

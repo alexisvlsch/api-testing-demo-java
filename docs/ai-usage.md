@@ -296,3 +296,27 @@ HeaderComponent.logout() now returns LoginPage.
 ![Empty username error](images/login-error-empty-username.png)
 
 **Verification:** `-Ptag=ui --rerun` 3 times (2 headed, 1 headless) → 13 passed each time, no flaky test.
+
+## 15. Checkout page objects + 2 UI end-to-end flows + form validation
+
+**Prompt (excerpt):** "Checkout page objects + 2 UI end-to-end flows + checkout form validation tests [...]
+on the complete page 'Back Home' has id='back-to-products', the SAME id as ProductDetailsPage's back button.
+Each page constructor must wait for an element unique to that page."
+Input: docs/dom/checkout-step-one.html, checkout-step-one-error.html, checkout-step-two.html, checkout-complete.html, cart.html.
+
+**AI output:** CheckoutInformationPage, CheckoutOverviewPage (parses "Item total/Tax/Total" labels), CheckoutCompletePage,
+CartPage.checkout(); CheckoutE2EUiTest (a: buy 2 products, totals + 8% tax + confirmation; b: cheapest product from details
+page → cart → remove → empty cart → back to inventory), parameterized CheckoutValidationUiTest (3 missing-field errors).
+
+**Inspection:**
+- I spotted the duplicated id="back-to-products" in the DOM before prompting and asked for unique page-load waits.
+- The AI found a real bug in existing code: CartPage waited for cart-list, which also exists on the checkout overview
+  → switched to cart-contents-container.
+- Refinement: ProductDetailsPage still waited for back-to-products → sent item.html; wait changed to #inventory_item_container,
+  verified unique in DevTools (null on the inventory page, present on the details page).
+- Error messages for missing last name / postal code checked by hand on saucedemo before running.
+- PageObjectsSmokeUiTest deleted: flow (b) covers it.
+
+**Verification:** `-Ptag=ui --rerun` 3 times (2 headed, 1 headless) → 17 passed each time, including the 3 parameterized
+validation cases; Allure shows the named steps of both E2E flows.
+
