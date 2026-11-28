@@ -116,3 +116,31 @@ userId, tax, discountCode and discountAmount (replacing it would have removed 3 
     `expected: "jane_doe" but was: "jane_smith"` (AuthAndCartApiTest.java:81); reverted.
     Added `exceptionFormat 'full'` to testLogging so failures show in the console (useful for Jenkins logs).
 
+## 8. Iteration: fixing a real failure from test output (AI4)
+
+**Failure observed:** after adding CartItemCrudApiTest, `test -Ptag=api --rerun` → 14 tests, 1 failed:
+`java.lang.NoSuchMethodError: 'java.lang.Object org.assertj.core.api.AbstractAssert.actual()'`
+at step 6 (`.extracting(CartItem::getItemId)`). Steps 1–5 passed; Allure marked the test "Broken", not "Failed".
+
+![Allure: CRUD test broken at step 6](images/allure-assertj-broken.png)
+
+**My analysis before prompting:** not a test bug but a dependency mismatch between allure-assertj 2.35.5
+(added by the Allure plugin) and the starter's assertj-core 3.26.3.
+
+**Refinement prompt (excerpt):** "Fix this failure with the smallest possible change. [...] Explain the root cause
+first, then give only the lines to change. Prefer fixing the dependency mismatch over rewriting the assertion."
+
+**AI answer:** same root cause (`actual()` is public only from AssertJ 3.27); one-line fix in build.gradle:
+assertj-core 3.26.3 → 3.27.7. Rejected alternative: rewriting step 6 without `extracting` would only hide the problem.
+
+**Verification:**
+- The AI's cited source for the version was not authoritative → checked on central.sonatype.com:
+  3.27.7 exists (published 2026-01-24, latest 3.x; 4.0.0-M1 is a milestone, not used).
+
+![Maven Central: assertj-core versions](images/assertj-maven-central.png)
+
+- `dependencies` → only `org.assertj:assertj-core:3.27.7` on the classpath.
+- `test -Ptag=api --rerun` twice → 14 passed.
+- Allure → CRUD test green, all 7 steps passed.
+
+![Allure: CRUD test passing after the fix](images/allure-assertj-fixed.png)
