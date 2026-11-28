@@ -1,6 +1,7 @@
 package com.testautomation.ui.components;
 
 import com.testautomation.ui.pages.CartPage;
+import com.testautomation.ui.pages.LoginPage;
 import com.testautomation.ui.support.UiActions;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -33,9 +34,11 @@ public class HeaderComponent {
         actions.waitUntil(ExpectedConditions.attributeToBe(MENU_PANEL, "aria-hidden", "false"));
     }
 
-    public void logout() {
+    /** Logs out and returns the login page (its constructor waits for the login button). */
+    public LoginPage logout() {
         openMenu();
         actions.click(LOGOUT_LINK);
+        return new LoginPage(driver);
     }
 
     /** Empties the cart. The menu stays open afterwards. */

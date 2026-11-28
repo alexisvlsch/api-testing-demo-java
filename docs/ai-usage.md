@@ -274,3 +274,25 @@ them instead of guessing; the details-page removeFromCart() threw an explicit ex
 - `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui --rerun` → 2 passed, headed and headless.
 - Headed Chrome: no password popup after login.
 - `findstr` for credentials in src/test/java → no match.
+
+
+## 14. UI component tests (~10 tests across 5 classes)
+
+**Prompt (excerpt):** "Write about 10 meaningful UI component tests using the existing page objects only [...]
+compare sorted lists against a sorted copy [...] a reusable login helper in BaseUiTest."
+
+**AI output:** LoginUiTest (valid, locked out, wrong password, empty username), InventoryUiTest (6 products, sort Z-A,
+sort price low-high), ProductDetailsUiTest (name/price match inventory), CartUiTest (add 2 → badge + cart list,
+remove → list + badge), HeaderUiTest (logout). BaseUiTest.loginAsStandardUser(), UiTestData constants,
+HeaderComponent.logout() now returns LoginPage.
+
+**Inspection:**
+- The expected error messages were checked by hand on saucedemo before sending the prompt (screenshots below).
+- Sort tests also assert 6 items (an empty list would count as sorted) — good catch by the AI.
+- Review finding: the logout test only asserted the URL does NOT contain "inventory.html" (too weak)
+  → changed to `isEqualTo(Config.getUiBaseUrl())`.
+
+![Wrong password error](images/login-error-wrong-password.png)
+![Empty username error](images/login-error-empty-username.png)
+
+**Verification:** `-Ptag=ui --rerun` 3 times (2 headed, 1 headless) → 13 passed each time, no flaky test.
