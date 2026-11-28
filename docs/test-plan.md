@@ -35,3 +35,20 @@ Product: `laptop1` = "Gaming Laptop", unitPrice 1299.99
 - quantity 0 / missing productId on add item
 - /cart/{u}/calculate, /orders, /payments/process, /promotions/validate field names and statuses
 - does creating an order empty the cart / change stock / currentSpent?
+
+## Order & payment flow (verified with user3, laptop1 x1)
+| Request | Status | code | Notes |
+|---|---|---|---|
+| POST /cart/{u}/calculate | 200 | SUCCESS | subtotal 1299.99, tax 103.9992 (8%), total 1403.9892 = subtotal + tax |
+| POST /orders {userId} | 200 | SUCCESS | data: orderId (UUID), status CREATED, total (= cart total), createdAt |
+| GET /orders/{orderId} | 200 | SUCCESS | data: orderId, userId, items[], total, status, paymentId (null before payment), createdAt |
+| POST /payments/process (wrong amount) | 400 | PAYMENT_AMOUNT_MISMATCH | data: providedAmount, expectedAmount, orderId |
+| POST /payments/process (exact total) | 200 | SUCCESS | data: orderId, status SUCCESS, paymentId (UUID), amount |
+| GET /orders/{orderId} after payment | 200 | SUCCESS | status PAID, paymentId filled |
+| GET /payments/{paymentId}/status | 200 | SUCCESS | data: paymentId, orderId, amount, status SUCCESS, processedAt |
+
+## Side effects after payment
+- Cart is emptied (items: []), checked after payment.
+- User's currentSpent += total, remainingLimit -= total (user3: 0 → 1403.9892).
+- This state persists until the JAR restarts: E2E assertions must be relative (before/after),
+  and user3 hits PURCHASE_LIMIT_EXCEEDED after ~7 local runs → restart the JAR.
