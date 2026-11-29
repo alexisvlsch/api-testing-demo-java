@@ -360,9 +360,10 @@ and publishes JUnit + Allure, on a Windows Jenkins service (LocalSystem).
    timeout, `--no-sandbox --disable-gpu` only when `BUILD_NUMBER` is set, and `-Pparallel=false`
    for the UI stage in CI. Trade-off: `--no-sandbox` is acceptable for saucedemo only; running the
    Jenkins service under a normal user account would be the proper long-term fix.
-4. **`USER_NOT_FOUND` for user3 right after startup (intermittent).** Readiness only checked
-   `/products`; user data is loaded slightly later. Fix: SUT is ready only when `/products` AND
-   `/auth/user/user3` both return 200.
+4. **`USER_NOT_FOUND` for user3 once (build #3), not reproduced since.** Hypothesis: startup race
+   (readiness only checked `/products`). I added `/auth/user/user3` to the readiness check, but the
+   next log shows both URLs ready after 1.7 s, so the hypothesis is **not confirmed**. The check is
+   kept as a cheap guard; the root cause stays unknown and is listed in the README troubleshooting.
 
 **Verification:**
 
