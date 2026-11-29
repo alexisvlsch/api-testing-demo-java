@@ -372,4 +372,8 @@ and publishes JUnit + Allure, on a Windows Jenkins service (LocalSystem).
 | ![Allure build 3](images/jenkins-pipeline-build3-before.png) | ![Allure build 4](images/jenkins-pipeline-build4-after.png) |
 | 48.48 %, 15 min 33 s: 16 UI tests *broken* (3 min timeout each, problem 3) and 1 API test *failed* (`USER_NOT_FOUND`, problem 4) | 33/33 passed (16 API + 17 UI) in 1 min 03 s; the Allure trend shows #3 → #4 |
 
+Pipeline stages on `master` (Checkout → Start SUT → Wait for SUT → API tests → UI tests → Post Actions, all green):
+
+![Jenkins pipeline stages](images/jenkins-pipeline-stages.png)
+
 Two consecutive builds on `master` both executed all 33 tests (no FROM-CACHE), which confirms the `--rerun` fix.
