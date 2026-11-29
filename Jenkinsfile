@@ -196,7 +196,7 @@ pipeline {
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE', message: 'UI tests failed') {
                     bat label: 'Gradle: UI tests (headless)', script: '''
-                        call gradlew.bat --no-daemon --console=plain test --rerun "-Ptag=ui" "-Dheadless=true"
+                        call gradlew.bat --no-daemon --console=plain test --rerun "-Ptag=ui" "-Dheadless=true" "-Pparallel=false"
                         exit /b %ERRORLEVEL%
                     '''
                 }

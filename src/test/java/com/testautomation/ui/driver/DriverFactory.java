@@ -14,6 +14,11 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
+import org.openqa.selenium.PageLoadStrategy;
+import org.openqa.selenium.chromium.ChromiumOptions;
+
+import java.time.Duration;
+
 /**
  * Creates a NEW WebDriver on every call, based on Config (browser, headless).
  * Drivers are resolved by Selenium Manager.
@@ -24,6 +29,10 @@ public final class DriverFactory {
     // Headless browsers start with a small default window: use a common desktop size.
     private static final int WIDTH = 1920;
     private static final int HEIGHT = 1080;
+    // Far below Selenium's 180 s HTTP read timeout: a stuck page fails after 30 s with a WebDriver error.
+    private static final Duration PAGE_LOAD_TIMEOUT = Duration.ofSeconds(30);
+    // Jenkins sets BUILD_NUMBER for every build; the Gradle test JVM inherits it.
+    private static final boolean ON_JENKINS = System.getenv("BUILD_NUMBER") != null;
 
     private DriverFactory() {
     }
@@ -59,6 +68,7 @@ public final class DriverFactory {
         if (headless) {
             options.addArguments("--headless=new", "--window-size=" + WIDTH + "," + HEIGHT);
         }
+        applyChromiumDefaults(options);
         return options;
     }
 
@@ -75,6 +85,17 @@ public final class DriverFactory {
         if (headless) {
             options.addArguments("--headless=new", "--window-size=" + WIDTH + "," + HEIGHT);
         }
+        applyChromiumDefaults(options);
         return options;
+    }
+
+    private static void applyChromiumDefaults(ChromiumOptions<?> options) {
+        // Return at DOMContentLoaded; page objects wait explicitly for the elements they use.
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
+        options.setPageLoadTimeout(PAGE_LOAD_TIMEOUT);
+        if (ON_JENKINS) {
+            // Jenkins service = LocalSystem in Session 0: no GPU, renderer sandbox unreliable there.
+            options.addArguments("--no-sandbox", "--disable-gpu");
+        }
     }
 }
