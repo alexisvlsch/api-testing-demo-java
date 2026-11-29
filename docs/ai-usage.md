@@ -320,3 +320,23 @@ page → cart → remove → empty cart → back to inventory), parameterized Ch
 **Verification:** `-Ptag=ui --rerun` 3 times (2 headed, 1 headless) → 17 passed each time, including the 3 parameterized
 validation cases; Allure shows the named steps of both E2E flows.
 
+## 16. Iteration from CI: random PAYMENT_FAILED in Jenkins
+
+**Failure observed:** Jenkins freestyle build #2 → CheckoutE2EApiTest failed with 400 instead of 200 at the payment step.
+My first guess (stock / purchase limit consumed) was wrong: the Allure response attachment showed
+`PAYMENT_FAILED`, `"retryAllowed": true`, `"reason": "Payment gateway declined"` with the exact order total.
+Build #3 passed on the same commit and the same SUT → the simulated gateway declines at random.
+
+![Allure in Jenkins: PAYMENT_FAILED response](images/allure-jenkins-payment-failed.png)
+
+**Refinement prompt (excerpt):** "Fix a flaky failure observed in Jenkins with the smallest possible change [...]
+retry only 400 PAYMENT_FAILED with retryAllowed == true, up to 3 attempts, logged and shown as Allure steps [...]
+Keep all other assertions unchanged."
+
+**AI answer:** first attempt written blind (I had attached the UI test by mistake — the AI said so instead of guessing);
+second answer on the real file: payWithRetry() + isRetryableDecline(), one line changed in step 6.
+The unchanged currentSpent (+1 total) and stock (−1) assertions prove a declined attempt changes no state.
+
+**Verification:** 2 series of 5 runs (JAR restarted in between to avoid stock / purchase-limit exhaustion) → all green;
+<a run with "Payment attempt 1/3 declined" then "2/3 → HTTP 200" / no decline occurred in 10 runs>.
+Jenkins build #<n> green after pushing the fix.

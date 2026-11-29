@@ -29,6 +29,8 @@ import static com.testautomation.helpers.TestDataFactory.createOrderRequest;
 import static com.testautomation.helpers.TestDataFactory.paymentRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Tag("api")
 @ExtendWith(TestLoggingExtension.class)
@@ -48,6 +50,9 @@ class CheckoutE2EApiTest {
 
     // Cart item added by the test; cleared once the API itself has emptied the cart
     private String itemIdToCleanUp;
+
+    private static final Logger log = LoggerFactory.getLogger(CheckoutE2EApiTest.class);
+    private static final int MAX_PAYMENT_ATTEMPTS = 3;
 
     @AfterEach
     void removeCartItemIfStillThere() {
@@ -98,7 +103,7 @@ class CheckoutE2EApiTest {
         });
 
         Payment payment = Allure.step("6. Pay the exact order total", () -> {
-            Response res = paymentService.processPayment(paymentRequest(orderId, orderTotal));
+            Response res = payWithRetry(orderId, orderTotal);
             res.then().spec(okJson());
             Payment paid = ApiResponseParser.parse(res, Payment.class).getData();
             assertThat(paid.getStatus()).isEqualTo("SUCCESS");
@@ -154,6 +159,38 @@ class CheckoutE2EApiTest {
     }
 
     // ---------- helpers (each checks 200 + JSON and returns "data") ----------
+
+    /**
+     * The simulated gateway declines payments at random (400 PAYMENT_FAILED, retryAllowed=true).
+     * Retries only that case, for the same order and amount, up to MAX_PAYMENT_ATTEMPTS in total.
+     * Returns the first non-declined response; fails on any other error or after the last attempt.
+     */
+    private Response payWithRetry(String orderId, double amount) {
+        Response res = null;
+        for (int attempt = 1; attempt <= MAX_PAYMENT_ATTEMPTS; attempt++) {
+            res = Allure.step("Payment attempt " + attempt + "/" + MAX_PAYMENT_ATTEMPTS,
+                    () -> paymentService.processPayment(paymentRequest(orderId, amount)));
+            log.info("Payment attempt {}/{} for order {} -> HTTP {}",
+                    attempt, MAX_PAYMENT_ATTEMPTS, orderId, res.statusCode());
+
+            if (!isRetryableDecline(res)) {
+                assertThat(res.statusCode())
+                        .as("Payment attempt %d failed with a non-retryable error: %s", attempt, res.asString())
+                        .isBetween(200, 299);
+                return res;
+            }
+            log.warn("Payment attempt {}/{} declined by the gateway (retry allowed): {}",
+                    attempt, MAX_PAYMENT_ATTEMPTS, res.jsonPath().getString("data.reason"));
+        }
+        throw new AssertionError("Payment for order " + orderId + " still declined after "
+                + MAX_PAYMENT_ATTEMPTS + " attempts. Last response: " + res.asString());
+    }
+
+    private static boolean isRetryableDecline(Response res) {
+        return res.statusCode() == 400
+                && "PAYMENT_FAILED".equals(res.jsonPath().getString("code"))
+                && Boolean.TRUE.equals(res.jsonPath().get("data.retryAllowed"));
+    }
 
     private UserDetails getUser() {
         Response res = authService.getUser(USER_ID);
