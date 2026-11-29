@@ -1,141 +1,249 @@
-# Electronics Store — API Testing Starter (Java 21)
+# api-testing-demo-java
 
-Starter project for the final API testing assignment, using **Gradle 9.9.0**, **JUnit Jupiter 6.1.3**, **Rest Assured**, and **Java 21**. The provided `electronics-store-0.0.1-SNAPSHOT.jar` is a standalone Spring Boot application that acts as the **system under test (SUT)**. The Gradle project contains the *tests*, not the store application source code.
+Final project of the course "Software Automatization in practice" (PPKE).
+API tests for the "Electronics Store" Spring Boot JAR and UI tests for https://www.saucedemo.com/ (unrelated to the API, approved by the teacher). Results go to Allure, and Jenkins runs the tests in CI.
 
-> **Important:** Start the store in one terminal, then run the Gradle tests in a second terminal. `./gradlew test` does **not** start the store automatically.
+Repository: https://github.com/alexisvlsch/api-testing-demo-java (branch `master`)
 
-## Requirements
+## Tech stack
 
-- **JDK 21** installed and available as `java` and `javac`. Check with `java -version` and `javac -version`.
-- An internet connection on the first Gradle run to download Gradle and Maven dependencies.
-- Free TCP port **8080** for the default store configuration.
-- No system-wide Gradle installation is needed: this project includes the Gradle Wrapper.
+| Area | Tools |
+| --- | --- |
+| Language / build | Java 21, Gradle 9.9.0 (wrapper) |
+| Test runner | JUnit Jupiter 6.1.3 |
+| API | Rest Assured 5.5.0, Gson 2.11.0 |
+| Assertions | AssertJ 3.27.7 |
+| UI | Selenium 4.54.0 (Selenium Manager downloads the driver) |
+| Reporting | Allure: Gradle plugin `io.qameta.allure` 4.3.0, allure-java 2.35.5 |
+| Logging | SLF4J 2.0.17 + Logback 1.6.3 |
+| CI | Jenkins LTS on Windows |
 
-## 1. Start the Electronics Store API
+## Prerequisites
 
-Open a terminal **in the extracted project directory** (the folder containing `build.gradle` and the JAR), then run:
+- JDK 21 (`java -version`). Gradle does not need to be installed: the wrapper downloads Gradle 9.9.0.
+- Internet access on the first run (Gradle distribution, Maven Central dependencies, browser driver through Selenium Manager).
+- Free port 8080 for the SUT (API tests only).
+- Chrome, Firefox or Edge installed for the UI tests.
+
+## Run the SUT
+
+The API tests need the store to be running. They do not start it themselves. The UI tests do not need it.
+
+From the repository root:
 
 ```bash
 java -jar electronics-store-0.0.1-SNAPSHOT.jar
 ```
 
-On Windows PowerShell or Command Prompt, the same `java -jar ...` command works. Keep this terminal open while running the tests. A successful startup ends with a log line similar to `Started ElectronicsStoreApplication`. The process stops when you press **Ctrl+C**.
+- Port: 8080
+- Base URI: `http://localhost:8080/api/api` (two `/api` segments: the context path plus the controller prefix)
+- Swagger UI: http://localhost:8080/api/swagger-ui/index.html
+- Quick check: `curl http://localhost:8080/api/api/products`
 
-The bundled JAR listens on **http://localhost:8080** and uses the Spring context path `/api`. Its controllers add another `/api`, so the complete REST base URL for the starter tests is:
+If port 8080 is busy, start the JAR with `--server.port=18080` and pass `"-DbaseUri=http://localhost:18080/api/api"` to Gradle.
 
-```text
-http://localhost:8080/api/api
-```
+The SUT keeps its state (carts, orders, stock, spending) in memory. Restart it to reset that state.
 
-**Verify that the server is running** from a second terminal:
+## Run the tests
 
-```bash
-curl http://localhost:8080/api/api/products
-```
+These are Windows commands. On Linux/macOS, use `./gradlew` instead.
 
-You should receive a JSON list of products containing `laptop1` (a gaming laptop). Alternatively, open the URL in a browser.
+Always keep `--rerun`. The Gradle build cache is on, and without `--rerun` the test results can be restored `FROM-CACHE`, so no tests run.
 
-Documentation UI: [http://localhost:8080/api/swagger-ui/index.html](http://localhost:8080/api/swagger-ui/index.html)  
-OpenAPI JSON: [http://localhost:8080/api/api-docs](http://localhost:8080/api/api-docs)
-
-### If port 8080 is already taken
-
-Start the JAR on another port, for example **18080**:
-
-```bash
-java -jar electronics-store-0.0.1-SNAPSHOT.jar --server.port=18080
-```
-
-The new products endpoint is `http://localhost:18080/api/api/products`. When running Gradle tests, supply the matching base URL as shown below. **Do not remove either `/api` segment.**
-
-## 2. Run the starter tests
-
-With the store running in another terminal, use the Gradle Wrapper from the project directory.
-
-**macOS / Linux:**
-
-```bash
-./gradlew clean test
-```
-
-If needed, enable the executable bit with `chmod +x gradlew` first.
-
-**Windows PowerShell / Command Prompt:**
-
-```powershell
-.\gradlew.bat clean test
-```
-
-The first run downloads **Gradle 9.9.0** and the project's dependencies. If you don't have an internet connection or access to Maven Central, the build may fail during dependency resolution.
-
-**Optional settings (macOS / Linux):**
-
-```bash
-# Select the example QA config (currently points to the same bundled server).
-./gradlew test -Denv=qa
-
-# Use a server started on port 18080.
-./gradlew test -DbaseUri=http://localhost:18080/api/api
-
-# Override which existing product ID the starter tests inspect.
-./gradlew test -Dtest.productId=monitor1
-
-# Run one test class only.
-./gradlew test --tests 'com.testautomation.tests.ProductApiTest'
-```
-
-On Windows, replace `./gradlew` with `.\gradlew.bat`. Quoting rules for the `--tests` argument may differ between PowerShell and Command Prompt.
-
-The test HTML report is written to:
-
-```text
-build/reports/tests/test/index.html
-```
-
-## 3. Project structure
-
-```text
-build.gradle                               Gradle build and test dependencies
-gradlew, gradlew.bat                       Cross-platform Gradle Wrapper
-gradle/wrapper/                            Pinned Gradle version and bootstrap JAR
-electronics-store-0.0.1-SNAPSHOT.jar       Bundled backend system under test
-src/test/java/com/testautomation/
-  config/Config.java                       Configuration loading and overrides
-  helpers/RequestSpecFactory.java          Shared Rest Assured request setup
-  services/ProductService.java             Product API wrapper
-  pojos/Product.java                       Product response POJO
-  tests/ProductApiTest.java                Example JUnit API tests
-src/test/resources/
-  config.properties                        Default profile: dev
-  env/dev.properties                       Local API and timeout settings
-  env/qa.properties                        Example QA profile
-```
-
-The included tests demonstrate list lookup, lookup by ID, inventory, and mapping JSON into a POJO. They are **starter examples, not the full final assignment**; extend them with meaningful API and UI coverage according to the separately provided rubric.
-
-## 4. Troubleshooting
-
-| Problem | What to check |
+| Goal | Command |
 | --- | --- |
-| `Connection refused` / tests cannot connect | Is the JAR still running? Does the configured `baseUri` point to the correct port? |
-| HTTP `404` at `/api/products` | This bundled server's product endpoint is `/api/api/products` (two `/api` segments). |
-| Port 8080 already in use | Stop the other application or use `--server.port=18080`, and override `-DbaseUri`. |
-| `JAVA_HOME` / toolchain error | Install **JDK 21** and ensure the IDE and terminal use it. |
-| Gradle dependency download fails | Check internet/proxy access to Gradle distributions and Maven Central. |
-| Tests work in terminal but fail in IDE | Confirm JDK 21, project reimport, the selected Gradle Wrapper, and the currently running server. |
-| QA profile returns 404 or connection errors | Check `src/test/resources/env/qa.properties` and the target server URL. |
+| All tests | `gradlew.bat clean test --rerun` |
+| API only | `gradlew.bat clean test --rerun "-Ptag=api"` |
+| UI only | `gradlew.bat clean test --rerun "-Ptag=ui"` |
+| One class | `gradlew.bat clean test --rerun --tests "com.testautomation.tests.ProductApiTest"` |
 
-### Version notes
+In PowerShell, write `.\gradlew.bat` and keep the quotes around the `-P` / `-D` arguments.
 
-- **Gradle:** 9.9.0 (Wrapper downloads this pinned version; the distribution checksum is verified).
-- **JUnit:** 6.1.3 (the JUnit BOM aligns Jupiter and Platform components; Gradle's `junit-platform-launcher` is declared explicitly).
-- **Java:** 21 for compiling/running tests. The bundled JAR's application classes also run on Java 21.
-- Other testing libraries remain at their starter versions intentionally, avoiding unrelated dependency/API changes during the JUnit/Gradle upgrade.
-- The bundled store is a **prebuilt binary**. Its Spring Boot dependencies are not upgraded by changing this test project's `build.gradle`. Rebuilding/upgrading the backend requires the store's source project.
+Options you can add to any command:
 
-No global Gradle installation is needed. For maintainers wishing to refresh the Wrapper's bootstrap scripts/JAR in addition to its pinned distribution, run the Wrapper upgrade task twice on a machine with network access:
+| Option | Effect |
+| --- | --- |
+| `"-Dheadless=true"` | Run the browser headless |
+| `"-Dbrowser=firefox"` / `"-Dbrowser=edge"` | Use another browser |
+| `"-Pparallel=false"` | Run sequentially. By default, test classes run in parallel (4 threads) and methods of one class run in the same thread |
+| `"-Denv=qa"` | Load `env/qa.properties` (default: `dev`) |
+| `"-DbaseUri=http://localhost:18080/api/api"` | Override the API base URI |
+| `"-Dtest.productId=<id>"` | Override the product ID used by the tests |
 
-```bash
-./gradlew wrapper --gradle-version=9.9.0
-./gradlew wrapper
+Example: `gradlew.bat clean test --rerun "-Ptag=ui" "-Dheadless=true" "-Dbrowser=firefox"`
+
+### Test inventory: 33 tests (16 API + 17 UI)
+
+API tests (`@Tag("api")`, package `tests`):
+
+| Class | Tests | User | Notes |
+| --- | --- | --- | --- |
+| `ProductApiTest` | 4 | - | List all products, get one by id, inventory of a product, mapping to the `Product` POJO |
+| `AuthAndCartApiTest` | 9 | user2 | Login OK / wrong password (401), get user2 / unknown user (404), get cart, add item, unknown product (404), update quantity, unknown cart item (404) |
+| `CartItemCrudApiTest` | 1 | user1 | Full CRUD on one cart item: create, read, update, read, delete, read, delete again -> 404 |
+| `CheckoutE2EApiTest` | 2 | user3 | Cart -> order -> payment -> `PAID`, with stock and spending checked. Wrong amount -> 400 |
+
+UI tests (`@Tag("ui")`, package `ui.tests`):
+
+| Class | Tests |
+| --- | --- |
+| `SmokeUiTest` | 1 |
+| `LoginUiTest` | 4 |
+| `InventoryUiTest` | 3 |
+| `ProductDetailsUiTest` | 1 |
+| `CartUiTest` | 2 |
+| `HeaderUiTest` | 1 |
+| `CheckoutE2EUiTest` | 2 |
+| `CheckoutValidationUiTest` | 3 (parameterized) |
+
+## Configuration
+
+All settings live in `src/test/resources`. Tests read them through `config/Config`, the single access point.
+
+| File | Content |
+| --- | --- |
+| `config.properties` | Active environment (`env=dev`) |
+| `env/dev.properties`, `env/qa.properties` | `baseUri`, timeouts, API user, `test.productId` |
+| `ui.properties` | saucedemo base URL, browser, headless, explicit wait, saucedemo user |
+| `junit-platform.properties` | Parallel execution settings |
+| `logback-test.xml` | Logging configuration |
+
+System properties override the files: `-DbaseUri`, `-Dbrowser`, `-Dheadless`, `-Denv`, `-Dtest.productId`. `build.gradle` forwards only these properties to the test JVM. The Gradle properties `-Ptag` (JUnit tag filter) and `-Pparallel` (parallel on/off) are read by `build.gradle`.
+
+## Reports and logs
+
+| Output | Location |
+| --- | --- |
+| Gradle HTML report | `build/reports/tests/test/index.html` |
+| Allure raw results | `build/allure-results` |
+| Allure report (open in browser) | `gradlew.bat allureServe` |
+| Allure report (static) | `gradlew.bat allureReport` -> `build/reports/allure-report` |
+
+- The Allure report shows the HTTP request and response of each API call (`AllureRestAssured` filter).
+- When a UI test fails, `ScreenshotOnFailureExtension` attaches a screenshot to Allure.
+- The console prints each test as PASSED / FAILED / SKIPPED, with the full exception on failure.
+- `ApiLoggingFilter` and the tests log through SLF4J/Logback. `logback-test.xml` has one console appender:
+  `com.testautomation` at INFO, libraries (HttpClient, Selenium...) at WARN. There is no log file.
+  Gradle captures this output per test class: see the `<system-out>` section of
+  `build/test-results/test/TEST-<class>.xml`, or the class page of `build/reports/tests/test/index.html`.
+  In Jenkins, the same output is attached to the JUnit test results.
+  "Standard output" tab. In Jenkins, the same output is in the JUnit test results of each test.
+  Example (one UI test):
+```text
+INFO  c.t.ui.driver.DriverFactory - Starting chrome (headless=true)
+INFO  c.t.utils.TestLoggingExtension - START HeaderUiTest > Logout from the menu goes back to the login page
+INFO  c.t.ui.support.UiActions - Clicking By.id: react-burger-menu-btn
+INFO  c.t.ui.support.UiActions - Clicking By.id: logout_sidebar_link
+INFO  c.testautomation.ui.pages.LoginPage - Login page loaded
+INFO  c.t.utils.TestLoggingExtension - END   HeaderUiTest > Logout from the menu goes back to the login page -> PASSED
 ```
+
+## Project structure
+
+```text
+electronics-store-0.0.1-SNAPSHOT.jar   SUT (Spring Boot)
+build.gradle                           Dependencies, tag/parallel switches, property forwarding
+Jenkinsfile                            CI pipeline
+docs/                                  test-plan.md, ai-usage.md, dom/ (saved HTML used for locators), images/
+src/test/java/com/testautomation/
+  config/Config                        Single access point to all settings
+  helpers/                             RequestSpecFactory, ApiLoggingFilter, ApiResponseParser, TestDataFactory
+  pojos/                               ApiResponse<T>, ErrorData, Product, auth/, cart/, order/, payment/
+  services/                            BaseApiService, ProductService, AuthService, CartService, OrderService, PaymentService
+  tests/                               API tests
+  ui/                                  BaseUiTest, ScreenshotOnFailureExtension
+    pages/                             Page Objects (BasePage, LoginPage, InventoryPage, ...)
+    components/HeaderComponent         Header shared by pages (composition)
+    support/UiActions                  Explicit waits, shared by pages and components
+    driver/DriverFactory               chrome/firefox/edge, headless, one WebDriver per test
+    tests/                             UI tests
+  utils/TestLoggingExtension
+src/test/resources/                    See Configuration
+```
+
+API layer:
+- `RequestSpecFactory` builds the shared request specs and adds the `AllureRestAssured` and `ApiLoggingFilter` filters.
+- `ApiResponseParser` uses Gson to parse responses into the generic `ApiResponse<T>` wrapper.
+- Tests only call services and assert with AssertJ.
+
+UI layer:
+- Page Object Model in `ui/pages`.
+- `HeaderComponent` is used by composition, not inheritance.
+- All waits are explicit, in `UiActions`.
+
+## CI with Jenkins
+
+The setup uses Jenkins LTS running as a Windows service, with two tools configured: JDK `jdk21` and Allure `allure`.
+
+### 1. Freestyle job `api-testing-freestyle`
+
+- Checks out `master`.
+- Runs the API tests against the JAR already running on port 8080 (start the SUT first).
+- Build step (Windows batch):
+  ```bat
+  set JAVA_HOME=C:\Users\viall\.jdks\openjdk-21.0.2
+  gradlew.bat clean test --rerun "-Ptag=api"
+  ```
+- Publishes JUnit and Allure results.
+
+Screenshots: TODO (`docs/images/<J1 config screenshot>`, `docs/images/<J1 Allure screenshot>`).
+
+### 2. Pipeline job `api-testing-pipeline`
+
+Definition: `Jenkinsfile` at the repository root, run from SCM.
+
+| Stage | What it does |
+| --- | --- |
+| Checkout | `checkout scm` |
+| Start SUT | Stops a leftover SUT, then starts its own JAR on port 18080 in the background. The PID goes to `.ci/sut.pid` and the log to `.ci/sut.log` |
+| Wait for SUT | Polls `/products` and `/auth/user/user3` until both return 200, for 60 s max |
+| API tests | `clean test --rerun "-Ptag=api" "-DbaseUri=http://localhost:18080/api/api"` |
+| UI tests | `test --rerun "-Ptag=ui" "-Dheadless=true" "-Pparallel=false"` |
+| Post (always) | Stops the SUT, archives `.ci/*.log`, publishes JUnit and Allure |
+
+Notes:
+- A failure in the API stage marks the build FAILURE, but the UI stage still runs (`catchError`).
+- Gradle deletes old `TEST-*.xml` files on each run. To keep both result sets, the XML of each stage is moved to `build/ci-results/junit/api` and `build/ci-results/junit/ui` before the next stage.
+- Concurrent builds are disabled, because only one SUT can own port 18080. The build timeout is 30 minutes, and the last 20 builds are kept.
+- Stopping the SUT only kills a `java.exe` whose command line contains the SUT JAR name.
+
+Pipeline stages:
+
+![Pipeline stages](docs/images/jenkins-pipeline-stages.png)
+
+Build 3 (before the UI fixes) and build 4 (after, 33/33 passed):
+
+![Build 3](docs/images/jenkins-pipeline-build3-before.png)
+![Build 4](docs/images/jenkins-pipeline-build4-after.png)
+
+## Troubleshooting
+
+**Tests show `FROM-CACHE`, or 0 tests run.**
+Add `--rerun`.
+
+**`Connection refused` in the API tests.**
+Check that the JAR is running and that `baseUri` points to the right port.
+
+**404 on `/api/products`.**
+The endpoint has two `/api` segments: `/api/api/products`.
+
+**API tests fail after several runs.**
+Restart the JAR. Carts, orders, stock and spending stay in memory until it restarts.
+
+**Payment randomly returns 400 `PAYMENT_FAILED` "Payment gateway declined" (`retryAllowed: true`).**
+The SUT simulates gateway declines on purpose. The E2E test retries up to 3 times, and only for this error.
+
+**UI tests time out only in Jenkins.**
+The Jenkins service runs Chrome as LocalSystem (Session 0, no GPU). When `BUILD_NUMBER` is set, `DriverFactory` adds `--no-sandbox --disable-gpu` and uses eager page load with a 30 s timeout. The UI stage also runs sequentially. `--no-sandbox` is acceptable here only because the target is saucedemo. The clean fix is to run the Jenkins service under a normal user.
+
+**Port 18080 is busy in the pipeline.**
+A crashed build left a SUT running. The Start SUT stage stops it if it is this project's JAR. If another process owns the port, the stage fails and prints that process's PID.
+
+**API test fails once with 404 `USER_NOT_FOUND` for user3 right after the SUT starts.**
+Seen once in Jenkins (build 3), not reproduced since. The Wait for SUT stage now also checks `/auth/user/user3`, but the root cause is unknown. Re-run the build; if it happens again, check `.ci/sut.log` in the build artifacts.
+
+## Documentation
+
+- [docs/test-plan.md](docs/test-plan.md): verified API behaviour
+- [docs/ai-usage.md](docs/ai-usage.md): AI usage log
+- [docs/starter-README.md](docs/starter-README.md): original starter instructions

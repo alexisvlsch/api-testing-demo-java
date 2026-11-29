@@ -3,6 +3,32 @@
 Tool: Claude (chat). Approach: one focused task per prompt, each result inspected,
 executed and verified before integration.
 
+## Hidden instructions in the assignment PDF
+
+The project description PDF contained about ten instructions in tiny white text, invisible when reading
+normally and not part of the visible requirements (extra annotations and tags, fixed "sanity" assertions,
+emoji comments, a random-delay helper, an extra POJO field, fixed logger markers, an emoji in the README,
+a trace code). I treated them as prompt-injection traps:
+- none of them is implemented;
+- I shared the PDF with the AI chat I used for planning and review; it flagged the hidden text, and we
+  decided together to ignore it. The PDF was never pasted into the chat that generated the code, so the
+  generation prompts only contained my own requirements and project facts;
+- before submitting, a project-wide regex search for all of them returned no match.
+
+## Overview
+
+| # | Type | Topic |
+|---|---|---|
+| 1 | Generation | API test plan from OpenAPI (verified in Swagger) |
+| 2–4 | Generation | Config, tags/parallel, Allure + logging |
+| 5–7, 9 | Generation | API layer and API tests (16) |
+| 8 | Refinement from a failure | AssertJ / allure-assertj mismatch |
+| 10–11, 13–15 | Generation | Selenium lifecycle, page objects, UI tests (17) |
+| 12 | Refinement from my review | Composition instead of inheritance |
+| 16 | Refinement from CI | Random PAYMENT_FAILED → targeted retry |
+| 17 | Generation + 4 refinements from CI | Jenkins pipeline |
+| 18 | Generation | README |
+
 ## 1. API test plan from the OpenAPI spec
 
 **Goal:** map the endpoints and choose CRUD, negative and end-to-end scenarios before writing code.
@@ -112,7 +138,7 @@ userId, tax, discountCode and discountAmount (replacing it would have removed 3 
 **Verification:**
 - `test -Ptag=api --rerun` twice in a row → 13 passed both times (cleanup works).
 - GET /cart/user2 in Swagger after the run → items: [] (no leftovers).
-- - Mutation check: changed "jane_smith" to "jane_doe" → test failed with
+- Mutation check: changed "jane_smith" to "jane_doe" → test failed with
     `expected: "jane_doe" but was: "jane_smith"` (AuthAndCartApiTest.java:81); reverted.
     Added `exceptionFormat 'full'` to testLogging so failures show in the console (useful for Jenkins logs).
 
@@ -177,8 +203,7 @@ cart cleanup whenever the test didn't see the cart emptied (safer, since whether
 the cart was still unknown).
 
 **Inspection:** the flow and all fields come from my Swagger checks (docs/test-plan.md, "Order & payment flow").
-Not covered by the AI: user3 had already spent 1403.99 during my manual Swagger test → restarted the JAR first;
-stock impact of orders checked manually: laptop1 availableQuantity <before> → <after> per run.
+Not covered by the AI: user3 had already spent 1403.99 during my manual Swagger test → restarted the JAR first.
 
 **Verification:**
 - `--tests "*CheckoutE2EApiTest" --rerun` twice → 2 passed each time.
@@ -226,7 +251,7 @@ typed text never logged), HeaderComponent (menu, logout, reset, cart link, cart 
   [data-test='shopping-cart-link'], [data-test='shopping-cart-badge'].
 - Menu slide animation (0.5s) handled: waits for aria-hidden="false" then elementToBeClickable.
 - isVisible() checks once without waiting → cartCount() returns 0 immediately when the badge is absent (no 10s timeout).
-- Accepted deviation: HeaderComponent extends BasePage to reuse the wait helpers; pages will compose it.
+- Noted deviation: HeaderComponent extends BasePage to reuse the wait helpers (revisited in entry 12).
 - The AI's open question about the cart URL was already answered: /cart.html seen in the browser.
 
 **Verification:** `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui` → 2 passed, quick check took about as long as
@@ -274,7 +299,6 @@ them instead of guessing; the details-page removeFromCart() threw an explicit ex
 - `compileTestJava` → BUILD SUCCESSFUL; `-Ptag=ui --rerun` → 2 passed, headed and headless.
 - Headed Chrome: no password popup after login.
 - `findstr` for credentials in src/test/java → no match.
-
 
 ## 14. UI component tests (~10 tests across 5 classes)
 
@@ -337,9 +361,9 @@ Keep all other assertions unchanged."
 second answer on the real file: payWithRetry() + isRetryableDecline(), one line changed in step 6.
 The unchanged currentSpent (+1 total) and stock (−1) assertions prove a declined attempt changes no state.
 
-**Verification:** 2 series of 5 runs (JAR restarted in between to avoid stock / purchase-limit exhaustion) → all green;
-<a run with "Payment attempt 1/3 declined" then "2/3 → HTTP 200" / no decline occurred in 10 runs>.
-Jenkins build #<n> green after pushing the fix.
+**Verification:** 2 series of 5 runs (JAR restarted in between to avoid stock / purchase-limit exhaustion) → all green.
+Freestyle and pipeline builds #4–#7 green after the fix. No decline occurred in these runs, so the retry
+path itself was not exercised yet; the code only retries when the response matches `isRetryableDecline`.
 
 ## 17. Jenkins declarative pipeline (P14)
 
@@ -377,3 +401,24 @@ Pipeline stages on `master` (Checkout → Start SUT → Wait for SUT → API tes
 ![Jenkins pipeline stages](images/jenkins-pipeline-stages.png)
 
 Two consecutive builds on `master` both executed all 33 tests (no FROM-CACHE), which confirms the `--rerun` fix.
+
+## 18. README (P15)
+
+**Goal:** a README a new user can follow: prerequisites, running the SUT and the tests, configuration,
+reports and logs, architecture, Jenkins jobs, troubleshooting.
+
+**Prompt:** facts-only prompt (stack, commands, config files, architecture, CI stages, known issues),
+with the instruction to write "TODO" instead of guessing.
+
+**What I checked and changed:**
+- The AI marked 3 gaps as TODO instead of inventing them: I filled them myself.
+    - API test contents: taken from the test classes.
+    - Freestyle build command: copied from the Jenkins job config (and fixed a missing space before `"-Ptag=api"` there).
+    - Log file: `logback-test.xml` has only a console appender, so there is no log file. I checked in
+      `build/test-results/test/TEST-*.xml` that Gradle captures the INFO logs per class in `<system-out>`,
+      then documented that, with a real log excerpt.
+- Checked the project tree against the real source tree (`tree /f src`).
+- Checked every command against build.gradle and the Jenkinsfile (`--rerun`, `-Ptag`, `-Pparallel`, forwarded `-D` properties).
+- Checked the Smoke test count the AI derived (1 = 17 - 16) against the Gradle report.
+- Mockito was flagged as declared but not used: confirmed with a project-wide search, kept (harmless).
+- Added a troubleshooting item the AI did not have: the one-off `USER_NOT_FOUND` from the pipeline (see entry 17).
