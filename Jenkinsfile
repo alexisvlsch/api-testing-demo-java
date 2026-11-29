@@ -107,14 +107,16 @@ pipeline {
                             exit 1
                         }
 
+                        # No -Redirect*/-NoNewWindow: they switch Start-Process to CreateProcess with handle
+                        # inheritance, java.exe keeps the step's output pipe open and the step never ends.
+                        $sutLog = Join-Path $ciDir 'sut.log'
+                        Remove-Item $sutLog -Force -ErrorAction SilentlyContinue
                         $startArgs = @{
-                            FilePath               = $java
-                            ArgumentList           = @('-jar', ('"' + $jar + '"'), ('--server.port=' + $env:SUT_PORT))
-                            WorkingDirectory       = $ciDir
-                            RedirectStandardOutput = (Join-Path $ciDir 'sut.out.log')
-                            RedirectStandardError  = (Join-Path $ciDir 'sut.err.log')
-                            WindowStyle            = 'Hidden'
-                            PassThru               = $true
+                            FilePath         = $java
+                            ArgumentList     = @('-jar', ('"' + $jar + '"'), ('--server.port=' + $env:SUT_PORT), ('"--logging.file.name=' + $sutLog + '"'))
+                            WorkingDirectory = $ciDir
+                            WindowStyle      = 'Hidden'
+                            PassThru         = $true
                         }
                         $p = Start-Process @startArgs
                         Set-Content -Path (Join-Path $ciDir 'sut.pid') -Value $p.Id -Encoding Ascii
@@ -140,12 +142,12 @@ pipeline {
                         $lastError = 'no attempt'
 
                         function Show-SutLogs {
-                            foreach ($f in 'sut.out.log', 'sut.err.log') {
-                                $path = Join-Path $ciDir $f
-                                if (Test-Path $path) {
-                                    Write-Host "----- last lines of $f -----"
-                                    Get-Content $path -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
-                                }
+                            $path = Join-Path $ciDir 'sut.log'
+                            if (Test-Path $path) {
+                                Write-Host "----- last lines of sut.log -----"
+                                Get-Content $path -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+                            } else {
+                                Write-Host "No sut.log: the JVM died before Spring Boot logging started (run the java -jar command by hand)."
                             }
                         }
 
@@ -212,10 +214,10 @@ pipeline {
             archiveArtifacts artifacts: '.ci/*.log', allowEmptyArchive: true
             junit testResults: 'build/ci-results/junit/**/*.xml', allowEmptyResults: true
             allure commandline: 'allure',
-                   includeProperties: false,
-                   jdk: '',
-                   reportBuildPolicy: 'ALWAYS',
-                   results: [[path: 'build/allure-results']]
+                    includeProperties: false,
+                    jdk: '',
+                    reportBuildPolicy: 'ALWAYS',
+                    results: [[path: 'build/allure-results']]
         }
     }
 }
