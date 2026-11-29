@@ -70,7 +70,8 @@ pipeline {
         SUT_JAR           = 'electronics-store-0.0.1-SNAPSHOT.jar'
         SUT_PORT          = '18080'
         SUT_BASE_URI      = "http://localhost:${SUT_PORT}/api/api"
-        SUT_READY_URL     = "${SUT_BASE_URI}/products"
+        // Space-separated; ALL must return 200. user3 proves the user data is loaded too.
+        SUT_READY_URLS    = "${SUT_BASE_URI}/products ${SUT_BASE_URI}/auth/user/user3"
         SUT_READY_TIMEOUT = '60'   // seconds
     }
 
@@ -157,16 +158,20 @@ pipeline {
                                 Show-SutLogs
                                 exit 1
                             }
-                            try {
-                                $r = Invoke-WebRequest -Uri $env:SUT_READY_URL -UseBasicParsing -TimeoutSec 5
-                                if ($r.StatusCode -eq 200) {
-                                    Write-Host ("SUT ready: GET {0} -> 200 after {1:N1} s" -f $env:SUT_READY_URL, $watch.Elapsed.TotalSeconds)
-                                    exit 0
+                            $notReady = @()
+                            foreach ($u in ($env:SUT_READY_URLS -split ' ')) {
+                                try {
+                                    $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 5
+                                    if ($r.StatusCode -ne 200) { $notReady += "$u -> HTTP $($r.StatusCode)" }
+                                } catch {
+                                    $notReady += "$u -> $($_.Exception.Message)"
                                 }
-                                $lastError = "HTTP $($r.StatusCode)"
-                            } catch {
-                                $lastError = $_.Exception.Message
                             }
+                            if ($notReady.Count -eq 0) {
+                                Write-Host ("SUT ready: {0} -> 200 after {1:N1} s" -f $env:SUT_READY_URLS, $watch.Elapsed.TotalSeconds)
+                                exit 0
+                            }
+                            $lastError = $notReady -join '; '
                             Start-Sleep -Seconds 1
                         }
                         Write-Host "ERROR: SUT not ready after $limit s. Last error: $lastError"

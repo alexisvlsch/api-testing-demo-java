@@ -340,3 +340,35 @@ The unchanged currentSpent (+1 total) and stock (−1) assertions prove a declin
 **Verification:** 2 series of 5 runs (JAR restarted in between to avoid stock / purchase-limit exhaustion) → all green;
 <a run with "Payment attempt 1/3 declined" then "2/3 → HTTP 200" / no decline occurred in 10 runs>.
 Jenkins build #<n> green after pushing the fix.
+
+## 17. Jenkins declarative pipeline (P14)
+
+**Goal:** a Jenkinsfile that starts the Electronics Store JAR, waits for it, runs API then UI tests,
+and publishes JUnit + Allure, on a Windows Jenkins service (LocalSystem).
+
+**Prompts:** initial P14 prompt, then 4 refinements based on real Console Output from Jenkins.
+
+**Problems found by running it, and fixes:**
+1. **Start SUT step never ended.** `Start-Process` with `-Redirect*` made java.exe inherit the step's
+   output handles. Fix: no redirection, Spring Boot writes its own `--logging.file.name`.
+   Also learned that "Replay" re-runs the old script; a new build is needed after a push.
+2. **`--rerun` dropped twice by the AI.** The AI rewrote the Gradle lines without `--rerun`.
+   With the Gradle build cache on, `clean` is not enough: a second build would restore results
+   FROM-CACHE and run no tests. I caught it in review and put the flag back both times.
+3. **16/17 UI tests timed out (3 min each) under Jenkins only.** Chrome runs as LocalSystem in
+   Session 0 (no display/GPU). Fix in DriverFactory: `PageLoadStrategy.EAGER`, 30 s page load
+   timeout, `--no-sandbox --disable-gpu` only when `BUILD_NUMBER` is set, and `-Pparallel=false`
+   for the UI stage in CI. Trade-off: `--no-sandbox` is acceptable for saucedemo only; running the
+   Jenkins service under a normal user account would be the proper long-term fix.
+4. **`USER_NOT_FOUND` for user3 right after startup (intermittent).** Readiness only checked
+   `/products`; user data is loaded slightly later. Fix: SUT is ready only when `/products` AND
+   `/auth/user/user3` both return 200.
+
+**Verification:**
+
+| Build #3 (before fixes) | Build #4 (after fixes) |
+|---|---|
+| ![Allure build 3](images/jenkins-pipeline-build3-before.png) | ![Allure build 4](images/jenkins-pipeline-build4-after.png) |
+| 48.48 %, 15 min 33 s: 16 UI tests *broken* (3 min timeout each, problem 3) and 1 API test *failed* (`USER_NOT_FOUND`, problem 4) | 33/33 passed (16 API + 17 UI) in 1 min 03 s; the Allure trend shows #3 → #4 |
+
+Two consecutive builds on `master` both executed all 33 tests (no FROM-CACHE), which confirms the `--rerun` fix.
